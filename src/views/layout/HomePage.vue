@@ -56,29 +56,43 @@
       </div>
     </div>
 
-    <!-- 猜你喜欢 -->
+    <!-- 猜你喜欢：数据流 onMounted -> getProducts -> list -> ProductCard -->
     <div class="guess-title">
       <span class="line"></span>
       <span class="text">猜你喜欢</span>
       <span class="line"></span>
     </div>
-    <div class="goods-list">
-      <div class="goods-item" v-for="item in goodsList" :key="item.title">
-        <div class="goods-thumb" :style="{ background: item.bg }"></div>
-        <div class="goods-info">
-          <p class="goods-title">{{ item.title }}</p>
-          <p class="goods-sold">已售{{ item.sold }}件</p>
-          <p class="goods-price">
-            {{ item.price }}
-            <del>{{ item.origin }}</del>
-          </p>
-        </div>
-      </div>
+    <p v-if="loading" class="list-tip">加载中...</p>
+    <p v-else-if="error" class="list-tip">{{ error }}</p>
+    <div v-else class="product-grid">
+      <ProductCard v-for="item in list" :key="item.id" :product="item" />
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
+import { getProducts } from '@/api/products'
+import ProductCard from '@/components/ProductCard.vue'
+
+// 数据流：onMounted 时调用 getProducts()，结果存入 list 交给 ProductCard 渲染
+// 可手改：接口地址/返回结构在 @/api/products，字段映射在 ProductCard
+const list = ref([])
+const loading = ref(false)
+const error = ref('')
+
+onMounted(async () => {
+  loading.value = true
+  error.value = ''
+  try {
+    list.value = await getProducts()
+  } catch (e) {
+    error.value = e.message || '商品加载失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
+})
+
 const banners = [
   { id: 1, title: '六折封顶限时疯抢', desc: '品牌清仓品质保障', goods: '全麦欧包' },
   { id: 2, title: '新品首发低至五折', desc: '大牌新品抢鲜体验', goods: '春季新品' },
@@ -96,30 +110,6 @@ const navList = [
   { icon: 'fire-o', bg: '#fdeef0', color: '#e1576b' },
   { icon: 'clock-o', bg: '#f6f0e6', color: '#b58b4c' },
   { icon: 'flash-o', bg: '#ffecec', color: '#ff4d4f' }
-]
-
-const goodsList = [
-  {
-    title: '三星手机 SAMSUNG Galaxy S23 8GB+256GB 超视觉夜拍系统 ...',
-    sold: '1000994',
-    price: '0.01',
-    origin: '0.01',
-    bg: 'linear-gradient(135deg, #f7f7f7, #e8e8e8)'
-  },
-  {
-    title: 'Apple iPhone 14 Pro Max 256G 银色 移动联通电信5G双卡双待...',
-    sold: '44972',
-    price: '9899.00',
-    origin: '9899.00',
-    bg: 'linear-gradient(135deg, #f3f4f6, #dedfe3)'
-  },
-  {
-    title: '[郎酒旗舰店郎牌郎酒]郎酒 郎牌郎酒 普郎 53度酱香型白酒 500ml...',
-    sold: '77146',
-    price: '1620.00',
-    origin: '1620.00',
-    bg: 'linear-gradient(135deg, #fdf6ef, #f0e2cf)'
-  }
 ]
 </script>
 
@@ -362,53 +352,21 @@ const goodsList = [
   }
 }
 
-.goods-list {
+/* 商品列表：两列网格（375 设计稿下每列约 176px） */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 0 8px 12px;
+  background: #f5f5f5;
+}
+
+/* 加载中 / 错误文案 */
+.list-tip {
+  padding: 24px 0;
+  font-size: 13px;
+  color: #999;
+  text-align: center;
   background: #fff;
-
-  .goods-item {
-    display: flex;
-    padding: 12px;
-  }
-
-  .goods-thumb {
-    flex-shrink: 0;
-    width: 90px;
-    height: 90px;
-    border-radius: 4px;
-  }
-
-  .goods-info {
-    flex: 1;
-    min-width: 0;
-    margin-left: 10px;
-  }
-
-  .goods-title {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.45;
-    color: #222;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
-  .goods-sold {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #999;
-  }
-
-  .goods-price {
-    margin-top: 8px;
-    font-size: 16px;
-    color: #e1251b;
-
-    del {
-      margin-left: 6px;
-      font-size: 12px;
-      color: #999;
-    }
-  }
 }
 </style>

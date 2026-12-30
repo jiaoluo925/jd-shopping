@@ -1,93 +1,78 @@
 <template>
   <div class="detail-page">
-    <van-nav-bar title="商品详情页" left-arrow @click-left="router.back()" />
+    <!-- 返回：使用 router.back() 回到上一页 -->
+    <van-nav-bar title="商品详情" left-arrow @click-left="router.back()" />
 
-    <!-- 商品主图 -->
-    <div class="goods-pic">
-      <van-icon name="photo-o" size="40" color="#dcdcdc" />
-    </div>
+    <p v-if="loading" class="detail-tip">加载中...</p>
+    <p v-else-if="error" class="detail-tip">{{ error }}</p>
 
-    <!-- 价格与标题 -->
-    <div class="goods-base">
-      <p class="price-row">
-        <span class="price">￥0.01</span>
-        <del class="origin">￥0.01</del>
-        <span class="sold">已售1000994件</span>
-      </p>
-      <p class="goods-title">
-        三星手机 SAMSUNG Galaxy S23 8GB+256GB 超视觉夜拍系统 超清夜景 悠雾紫 5G手机 游戏拍...
-      </p>
-    </div>
-
-    <!-- 服务 -->
-    <div class="service-row">
-      <span class="service">
-        <van-icon name="checked" size="15" color="#e1251b" />
-        <em>七天无理由退货</em>
-      </span>
-      <span class="service">
-        <van-icon name="checked" size="15" color="#e1251b" />
-        <em>48小时发货</em>
-      </span>
-      <van-icon name="arrow" class="arrow" size="14" color="#999" />
-    </div>
-
-    <!-- 商品评价 -->
-    <div class="comment-block">
-      <div class="comment-head">
-        <span class="comment-title">商品评价 (30条)</span>
-        <span class="more">查看更多 <van-icon name="arrow" size="12" /></span>
+    <template v-else>
+      <!-- 商品大图（1:1，image 字段来自 api） -->
+      <div class="goods-pic">
+        <img class="goods-img" :src="product.image" :alt="product.name" />
       </div>
 
-      <div class="comment-item" v-for="item in comments" :key="item.time">
-        <div class="comment-user">
-          <div class="avatar"></div>
-          <span class="username">{{ item.name }}</span>
-          <van-rate
-            readonly
-            :model-value="item.star"
-            :size="14"
-            color="#f5b93b"
-            void-color="#e6e6e6"
-          />
-        </div>
-        <p class="comment-content">{{ item.content }}</p>
-        <p class="comment-time">{{ item.time }}</p>
+      <div class="goods-base">
+        <p class="price-row">
+          <span class="price">￥{{ product.price }}</span>
+          <del class="origin">￥{{ product.originalPrice }}</del>
+          <span class="sold">已售{{ product.sales }}件</span>
+        </p>
+        <p class="goods-title">{{ product.name }}</p>
+        <p class="goods-desc">{{ product.description }}</p>
       </div>
-    </div>
 
-    <!-- 底部操作栏 -->
-    <div class="detail-bar">
-      <div class="bar-icon">
-        <van-icon name="wap-home-o" size="20" color="#333" />
-        <span>首页</span>
+      <div class="detail-bar">
+        <van-button class="cart-btn" block round @click="addToCart">加入购物车</van-button>
       </div>
-      <div class="bar-icon">
-        <van-icon name="shopping-cart-o" size="20" color="#333" />
-        <span>购物车</span>
-      </div>
-      <van-button class="bar-btn btn-add" round>加入购物车</van-button>
-      <van-button class="bar-btn btn-buy" round>立刻购买</van-button>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { ref, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getProductById } from '@/api/products'
 
+const route = useRoute()
 const router = useRouter()
 
-const comments = [
-  { name: '谷神不死', star: 2, content: '质量很不错 挺喜欢的', time: '2023-03-21 15:01:35' },
-  { name: '谷神不死', star: 2, content: '又买了一台 真的很喜欢', time: '2023-03-21 15:02:52' },
-  { name: '谷神不死', star: 2, content: '这个手机很不错', time: '2023-03-24 09:20:38' }
-]
+// 数据流：onMounted -> getProductById(route.params.id) -> product
+// 可手改：字段展示在模板，接口逻辑在 @/api/products
+const product = ref(null)
+// 初始为 true：避免首帧 v-else 分支读到 product=null
+const loading = ref(true)
+const error = ref('')
+
+const loadProduct = async () => {
+  loading.value = true
+  error.value = ''
+  try {
+    // route.params.id 是字符串，直接交给 getProductById，内部会 Number(id) 转换
+    product.value = await getProductById(route.params.id)
+  } catch (e) {
+    // 商品不存在等异常在这里展示文案
+    error.value = e.message || '商品加载失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadProduct)
+
+// 同一路由内切换商品（/prodetail/1 -> /prodetail/999）时组件被复用，需要手动重新拉取
+watch(() => route.params.id, loadProduct)
+
+// 占位：暂不接 Pinia，后续在此替换为真实加购逻辑
+const addToCart = () => {
+  console.log(product.value)
+}
 </script>
 
 <style lang="less" scoped>
 .detail-page {
   min-height: 100vh;
-  padding-bottom: 56px;
+  padding-bottom: 68px;
   background: #fff;
 
   :deep(.van-nav-bar__title) {
@@ -97,19 +82,30 @@ const comments = [
   }
 }
 
-/* 商品主图：固定 1:1 比例，避免图片缺失时占位塌陷 */
-.goods-pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: linear-gradient(135deg, #f6f7f9, #e8ecf0);
+.detail-tip {
+  padding: 60px 0;
+  font-size: 14px;
+  color: #999;
+  text-align: center;
 }
 
-/* 价格与标题 */
+/* 商品大图 */
+.goods-pic {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #f5f5f5;
+}
+
+.goods-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 价格与文案 */
 .goods-base {
-  padding: 12px 14px 10px;
+  padding: 12px 14px;
 
   .price-row {
     display: flex;
@@ -135,148 +131,37 @@ const comments = [
   }
 
   .goods-title {
-    display: -webkit-box;
     margin-top: 8px;
-    overflow: hidden;
     font-size: 15px;
     line-height: 1.5;
     color: #222;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-}
-
-/* 服务 */
-.service-row {
-  display: flex;
-  align-items: center;
-  padding: 11px 14px;
-  border-top: 1px solid #f2f2f2;
-  border-bottom: 8px solid #f5f5f5;
-
-  .service {
-    display: flex;
-    align-items: center;
-    margin-right: 16px;
-
-    em {
-      margin-left: 4px;
-      font-size: 13px;
-      font-style: normal;
-      color: #333;
-    }
   }
 
-  .arrow {
-    margin-left: auto;
-  }
-}
-
-/* 商品评价 */
-.comment-block {
-  padding: 12px 14px 0;
-
-  .comment-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    .comment-title {
-      font-size: 15px;
-      color: #222;
-    }
-
-    .more {
-      display: flex;
-      align-items: center;
-      font-size: 13px;
-      color: #999;
-    }
-  }
-
-  .comment-item {
-    padding: 14px 0;
-    border-bottom: 1px solid #f5f5f5;
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-
-  .comment-user {
-    display: flex;
-    align-items: center;
-
-    .avatar {
-      flex-shrink: 0;
-      width: 24px;
-      height: 24px;
-      background: #ececec;
-      border-radius: 50%;
-    }
-
-    .username {
-      margin: 0 8px;
-      font-size: 14px;
-      color: #333;
-    }
-  }
-
-  .comment-content {
+  .goods-desc {
     margin-top: 10px;
-    font-size: 14px;
-    color: #333;
-  }
-
-  .comment-time {
-    margin-top: 8px;
     font-size: 13px;
-    color: #999;
+    line-height: 1.6;
+    color: #888;
   }
 }
 
-/* 底部操作栏 */
+/* 底部加入购物车 */
 .detail-bar {
   position: fixed;
   right: 0;
   bottom: 0;
   left: 0;
   z-index: 9;
-  display: flex;
-  align-items: center;
-  height: 56px;
-  padding: 0 10px;
+  padding: 8px 14px;
   background: #fff;
   border-top: 1px solid #f0f0f0;
 
-  .bar-icon {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 50px;
-
-    span {
-      margin-top: 2px;
-      font-size: 10px;
-      color: #333;
-    }
-  }
-
-  .bar-btn {
-    flex: 1;
-    height: 38px;
-    margin-left: 8px;
-    font-size: 15px;
+  .cart-btn {
+    height: 44px;
+    font-size: 16px;
     color: #fff;
-    border: none;
-  }
-
-  .btn-add {
-    background: linear-gradient(90deg, #f7a51c, #ff8c1a);
-  }
-
-  .btn-buy {
     background: linear-gradient(90deg, #f5453a, #e1251b);
+    border: none;
   }
 }
 </style>
