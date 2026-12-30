@@ -6,7 +6,6 @@ const routes = [
   {
     path: '/login',
     name: 'Login',
-    //懒加载
     component: () => import('@/views/login/LoginPage.vue'),
     meta: { title: '登录' }
   },

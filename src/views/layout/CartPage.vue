@@ -3,28 +3,10 @@
     <!-- 顶部标题 -->
     <div class="cart-header">
       <span class="cart-title">购物车</span>
-      <div class="cart-actions">
-        <van-icon name="ellipsis" size="20" />
-        <van-icon name="aim" size="18" />
-      </div>
     </div>
-
-    <!-- 收货地址 -->
-    <div class="cart-address">
-      <van-button class="address-btn" color="#3cb371" size="small" round>
-        请选择收货地址+
-      </van-button>
-    </div>
-
-    <!-- 红蓝条纹分隔 -->
-    <div class="cart-tape"></div>
 
     <!-- 商品列表 -->
     <div class="cart-shop">
-      <p class="shop-title">
-        <van-icon name="shop-o" size="14" />
-        <span>购物车</span>
-      </p>
       <div class="cart-item" v-for="item in cartList" :key="item.title">
         <van-checkbox
           v-model="item.checked"
@@ -120,31 +102,6 @@ const cartList = reactive([
       margin-left: 14px;
     }
   }
-}
-
-/* 收货地址 */
-.cart-address {
-  padding: 10px 0 12px;
-  text-align: center;
-  background: #fff;
-
-  .address-btn {
-    height: 32px;
-    padding: 0 16px;
-    font-size: 13px;
-  }
-}
-
-/* 红蓝条纹分隔 */
-.cart-tape {
-  height: 8px;
-  background: repeating-linear-gradient(
-    45deg,
-    #d32f2f 0 8px,
-    #ffffff 8px 16px,
-    #1a237e 16px 24px,
-    #ffffff 24px 32px
-  );
 }
 
 /* 商品列表 */

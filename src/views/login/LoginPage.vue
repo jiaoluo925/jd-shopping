@@ -1,6 +1,6 @@
 <template>
   <div class="login-page">
-    <van-nav-bar title="会员登录" left-arrow @click-left="router.back()" />
+    <van-nav-bar title="登录" left-arrow @click-left="router.back()" />
 
     <div class="login-content">
       <p class="login-title">手机号登录</p>
@@ -11,6 +11,7 @@
           <input v-model="form.phone" class="form-input" placeholder="请输入手机号码" />
         </div>
 
+        <!-- 图形验证码 需要修改成图片-->
         <div class="form-item">
           <input v-model="form.captcha" class="form-input" placeholder="请输入图形验证码" />
           <div class="captcha">
