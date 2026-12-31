@@ -5,74 +5,78 @@
       <span class="cart-title">购物车</span>
     </div>
 
+    <!-- 空状态 -->
+    <div v-if="!items.length" class="cart-empty">
+      <p class="empty-text">购物车还是空的</p>
+      <van-button round color="#e1251b" size="small" @click="router.push('/home')">
+        去首页
+      </van-button>
+    </div>
+
     <!-- 商品列表 -->
-    <div class="cart-shop">
-      <div class="cart-item" v-for="item in cartList" :key="item.title">
+    <div v-else class="cart-shop">
+      <div class="cart-item" v-for="item in items" :key="item.id">
         <van-checkbox
-          v-model="item.checked"
           shape="round"
           icon-size="20"
           checked-color="#e1251b"
+          :model-value="item.checked"
+          @change="toggleCheck(item.id)"
         />
-        <div class="item-pic" :style="{ background: item.bg }"></div>
+        <img v-if="item.image" class="item-pic" :src="item.image" :alt="item.title" />
+        <div v-else class="item-pic item-pic-empty"></div>
         <div class="item-info">
           <p class="item-title">{{ item.title }}</p>
           <div class="item-bottom">
             <span class="item-price">￥{{ item.price }}</span>
-            <van-stepper v-model="item.num" :min="1" />
+            <div class="item-qty">
+              <button
+                class="qty-btn"
+                :disabled="item.quantity <= 1"
+                @click="updateQuantity(item.id, item.quantity - 1)"
+              >
+                -
+              </button>
+              <span class="qty-num">{{ item.quantity }}</span>
+              <button class="qty-btn" @click="updateQuantity(item.id, item.quantity + 1)">
+                +
+              </button>
+            </div>
           </div>
         </div>
+        <button class="item-del" @click="removeItem(item.id)">删除</button>
       </div>
     </div>
 
-    <!-- 结算栏 -->
-    <div class="cart-settle">
-      <van-checkbox v-model="allChecked" shape="round" checked-color="#e1251b">
-        全选
-      </van-checkbox>
+    <!-- 底部固定结算栏 -->
+    <div v-if="items.length" class="cart-settle">
+      <span class="settle-count">共 {{ totalCount }} 件</span>
       <div class="settle-right">
         <span class="settle-total">
-          合计：<em>￥158.00</em>
+          合计：<em>￥{{ totalPrice.toFixed(2) }}</em>
         </span>
-        <van-button class="settle-btn" color="#e1251b">结算(2)</van-button>
+        <van-button class="settle-btn" color="#e1251b" @click="router.push('/pay')">
+          去结算
+        </van-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { useCartStore } from '@/stores/cart'
 
-const allChecked = ref(false)
-
-const cartList = reactive([
-  {
-    title: '新款休闲板鞋韩版运动鞋女明显同款小白鞋女平底系带单鞋松糕跟',
-    price: '139.00',
-    num: 1,
-    checked: false,
-    bg: 'linear-gradient(135deg, #f4f4f4, #e2e6ea)'
-  },
-  {
-    title: '安踏女鞋休闲鞋2017夏季新款正品女士高帮板鞋硫化鞋运动鞋女 黑/安踏白 38',
-    price: '119.00',
-    num: 1,
-    checked: true,
-    bg: 'linear-gradient(135deg, #f7f7f7, #dfe3e6)'
-  },
-  {
-    title: '麦车饰 汽车手机支架 车载手机架塑料出风口吸盘多功能导航仪支架 车用导...',
-    price: '39.00',
-    num: 1,
-    checked: true,
-    bg: 'linear-gradient(135deg, #eef1f0, #d9e2dd)'
-  }
-])
+const router = useRouter()
+// 直接解构 store 的 state / computed / actions
+const { items, totalCount, totalPrice, removeItem, updateQuantity, toggleCheck } =
+  useCartStore()
 </script>
 
-<style lang="less" scoped>
+<style scoped>
 .cart-page {
   min-height: 100vh;
+  padding-bottom: 60px;
   background: #f5f5f5;
 }
 
@@ -80,92 +84,128 @@ const cartList = reactive([
 .cart-header {
   display: flex;
   align-items: center;
+  justify-content: center;
   height: 46px;
-  padding: 0 14px;
   background: #c81623;
+}
 
-  .cart-title {
-    flex: 1;
-    font-size: 17px;
-    font-weight: 600;
-    color: #fff;
-    text-align: center;
-    letter-spacing: 1px;
-  }
+.cart-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #fff;
+}
 
-  .cart-actions {
-    display: flex;
-    align-items: center;
-    color: #fff;
+/* 空状态 */
+.cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80px 0;
+}
 
-    .van-icon + .van-icon {
-      margin-left: 14px;
-    }
-  }
+.empty-text {
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: #999;
 }
 
 /* 商品列表 */
 .cart-shop {
-  padding: 10px 12px 110px;
+  padding: 4px 12px;
   background: #fff;
-
-  .shop-title {
-    display: flex;
-    align-items: center;
-    padding-bottom: 10px;
-    font-size: 13px;
-    color: #666;
-
-    span {
-      margin-left: 4px;
-    }
-  }
-
-  .cart-item {
-    display: flex;
-    align-items: center;
-    padding: 10px 0;
-    border-top: 1px solid #f5f5f5;
-
-    .item-pic {
-      flex-shrink: 0;
-      width: 76px;
-      height: 76px;
-      margin-left: 10px;
-      border-radius: 4px;
-    }
-
-    .item-info {
-      flex: 1;
-      min-width: 0;
-      margin-left: 10px;
-    }
-
-    .item-title {
-      display: -webkit-box;
-      overflow: hidden;
-      font-size: 13px;
-      line-height: 1.45;
-      color: #333;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-    }
-
-    .item-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 10px;
-    }
-
-    .item-price {
-      font-size: 15px;
-      color: #e1251b;
-    }
-  }
 }
 
-/* 结算栏 */
+.cart-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.cart-item:last-child {
+  border-bottom: none;
+}
+
+.item-pic {
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+  margin-left: 10px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #f4f4f4, #e2e6ea);
+}
+
+.item-info {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+}
+
+.item-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #333;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.item-price {
+  font-size: 15px;
+  color: #e1251b;
+}
+
+/* 数量加减 */
+.item-qty {
+  display: flex;
+  align-items: center;
+}
+
+.qty-btn {
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  line-height: 1;
+  color: #333;
+  background: #f5f5f5;
+  border: none;
+  border-radius: 3px;
+}
+
+.qty-btn:disabled {
+  color: #ccc;
+}
+
+.qty-num {
+  min-width: 28px;
+  font-size: 13px;
+  text-align: center;
+  color: #333;
+}
+
+/* 删除 */
+.item-del {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: #999;
+  background: none;
+  border: none;
+}
+
+/* 底部固定结算栏（在 tabbar 之上） */
 .cart-settle {
   position: fixed;
   right: 0;
@@ -179,30 +219,35 @@ const cartList = reactive([
   padding: 0 12px;
   background: #fff;
   border-top: 1px solid #f0f0f0;
+}
 
-  .settle-right {
-    display: flex;
-    align-items: center;
-  }
+.settle-count {
+  font-size: 13px;
+  color: #666;
+}
 
-  .settle-total {
-    margin-right: 10px;
-    font-size: 13px;
-    color: #333;
+.settle-right {
+  display: flex;
+  align-items: center;
+}
 
-    em {
-      font-size: 16px;
-      font-style: normal;
-      font-weight: 600;
-      color: #e1251b;
-    }
-  }
+.settle-total {
+  margin-right: 10px;
+  font-size: 13px;
+  color: #333;
+}
 
-  .settle-btn {
-    width: 96px;
-    height: 38px;
-    font-size: 15px;
-    border-radius: 4px;
-  }
+.settle-total em {
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 600;
+  color: #e1251b;
+}
+
+.settle-btn {
+  width: 96px;
+  height: 38px;
+  font-size: 15px;
+  border-radius: 4px;
 }
 </style>
